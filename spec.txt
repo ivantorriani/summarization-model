@@ -25,10 +25,16 @@ Inputs and outputs
 Input (version one): the pasted text of a paper. PDF upload comes later.
 
 Output, about 300 to 400 words, four fixed sections:
-  1. Goal: what the work is trying to do.
-  2. Context: the problem, the market gap, why it is being solved.
+  1. Goal: what the work is trying to do. At least three sentences.
+  2. Context: the problem, the market gap, why it is being solved. Three
+     bullets.
   3. Summary: the main points, plainly.
-  4. Conclusion and analysis: why it matters and what it solves.
+  4. Conclusion and analysis: why it matters and what it solves. Three
+     bullets.
+
+Explain every buzzword a smart outsider would not know (for example
+"polygynous"), or use plain words instead. The reader should never have to look
+anything up.
 
 Mark each claim in Context and Conclusion as "stated" (with a supporting
 quote), "inferred" or "not stated".

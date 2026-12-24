@@ -12,14 +12,15 @@ PAPER = (
     "suggest that sleep could be a target for treating memory loss."
 )
 
-FILLER = " ".join(["The mice that slept did better on the maze."] * 32)
+FILLER = " ".join(["The mice that slept did better on the maze."] * 28)
 
 GOOD = f"""# Goal
-The team wanted to learn how sleep protects new memories in older mice.
+The team wanted to learn how sleep protects new memories in older mice. Memory often fades with age. They hoped to find out whether lost sleep is part of the reason.
 
 # Context
 - Nobody had looked at this in older mice. [stated: "How sleep protects new memories in older mice has not been studied."]
 - Earlier work probably relied on young animals. [inferred]
+- Poor sleep is bad for memory. [stated: "Sleep loss harms memory."]
 
 # Summary
 {FILLER}
@@ -27,6 +28,7 @@ The team wanted to learn how sleep protects new memories in older mice.
 # Conclusion
 - Sleep might one day be used to treat memory loss. [stated: "sleep could be a target for treating memory loss"]
 - The paper gives no timeline for treatment. [not stated]
+- Mice are not people, so the result may not carry over. [inferred]
 """
 
 
@@ -58,7 +60,7 @@ def test_sections_out_of_order_are_reported():
 
 
 def test_unlabelled_claim_is_reported():
-    result = run(GOOD.replace(" [inferred]", ""))
+    result = run(GOOD.replace(" [inferred]", "", 1))
     assert any("no label" in p and "young animals" in p for p in result.problems)
 
 
@@ -130,3 +132,18 @@ def test_instructions_copied_from_the_prompt_are_reported():
 def test_malformed_label_is_reported():
     result = run(GOOD.replace("[inferred]", '[inferred: "a hunch"] [not stated]'))
     assert any("malformed label" in p for p in result.problems)
+
+
+def test_goal_shorter_than_three_sentences_is_reported():
+    result = run(GOOD.replace(" Memory often fades with age.", ""))
+    assert any("Goal" in p and "2 sentences" in p for p in result.problems)
+
+
+def test_abbreviations_and_decimals_do_not_count_as_sentences():
+    result = run(GOOD.replace("Memory often fades with age. They", "In E. coli, 2.5 times more, e.g. at night, they"))
+    assert any("Goal" in p and "2 sentences" in p for p in result.problems)
+
+
+def test_wrong_number_of_bullets_is_reported():
+    result = run(GOOD.replace("- Earlier work probably relied on young animals. [inferred]\n", ""))
+    assert any("Context" in p and "2 bullets" in p for p in result.problems)

@@ -9,6 +9,8 @@ LABELLED_SECTIONS = ("Context", "Conclusion")
 
 # The target is 300 to 400 words. Small misses are not worth flagging.
 MIN_WORDS, MAX_WORDS = 270, 440
+MIN_GOAL_SENTENCES = 3
+BULLETS = 3
 
 PROMPT = """\
 Summarize the research paper below for a smart reader who works outside the field.
@@ -16,29 +18,32 @@ Summarize the research paper below for a smart reader who works outside the fiel
 Write 300 to 400 words in total, under these four headings, in this order.
 
 # Goal
-One or two sentences on what the authors set out to do.
+Three or four short sentences that anyone can follow with no background. The first says what real-world thing is being studied. The second says what is puzzling or difficult about it. The third says what the authors set out to learn or build. Do not give the results here.
 
 # Context
-Two or three bullets. Cover the problem and why anyone cares, then the gap: what was missing or unknown before this work.
+Exactly three bullets. Cover the problem and why anyone cares, then the gap: what was missing or unknown before this work. If the Summary relies on an unfamiliar idea, explain it inside one of these bullets.
 
 # Summary
-Two paragraphs, about 180 words together. Cover what they did, then what they found.
+Two paragraphs, about 150 words together. Cover what they did, then what they found.
 
 # Conclusion
-Two or three bullets. Cover what this work solves or changes, why that matters, and its main limit.
+Exactly three bullets. Cover what this work solves or changes, why that matters, and its main limit.
 
 Each bullet in Context and Conclusion is a full sentence in your own words, followed by exactly one label:
 [stated: "words copied exactly from the paper"] when the paper says it.
 [inferred] when you worked it out yourself.
 [not stated] when the paper does not say. Never invent a gap.
 
-Here is how bullets look, from a different paper about bridges:
-- Engineers could not tell which old bridges were about to fail, so repairs were often guesswork. [stated: "current inspection methods miss most internal cracks"]
+Here is how bullets look. They come from a different paper, about bridges, so never reuse their words or quotes:
+- Engineers could not tell which old bridges were about to fail, so repairs were often guesswork. [stated: "exact words from the bridge paper"]
 - Cities with small repair budgets would probably gain the most. [inferred]
 
 How to write:
 - Stay high level. Give the idea, not the procedure. Use a number only if it is the point.
-- Use everyday words. If a technical term is unavoidable, explain it in a few words.
+- Assume the reader is smart but has never studied this subject and will not look anything up. Any word you would not see in a daily newspaper is a technical term.
+- Replace each technical term with everyday words. If the summary really needs the term, explain it in plain words the first time it appears, in whichever section that is. For example, write "metal fatigue, the slow weakening of metal that is bent over and over", not just "metal fatigue".
+- This also applies to the names of genes, molecules, cells, methods and conditions: say what each one is or does, or leave the name out.
+- Write about the research only. Never mention the reader, the summary or these instructions.
 - Make every sentence say something specific to this paper. Cut any sentence that could appear in a summary of another paper.
 - No hype and no filler such as "sheds light on", "paves the way", "crucial" or "plays a key role".
 - Do not claim more than the authors do. A result in animals or cells is not a result in people.
@@ -89,14 +94,24 @@ def check(paper: str, output: str) -> Summary:
     for name, body in sections.items():
         if name not in LABELLED_SECTIONS:
             words += len(body.split())
+            if name == "Goal" and (count := _sentence_count(body)) < MIN_GOAL_SENTENCES:
+                problems.append(f"Goal: {count} sentences, needs at least {MIN_GOAL_SENTENCES}")
             continue
-        for claim in _claims(body):
+        claims = _claims(body)
+        if len(claims) != BULLETS:
+            problems.append(f"{name}: {len(claims)} bullets, needs {BULLETS}")
+        for claim in claims:
             words += len(_LABEL.sub("", claim).lstrip("-* ").split())
             problems += _claim_problems(name, claim, paper)
 
     if not MIN_WORDS <= words <= MAX_WORDS:
         problems.append(f"Length is {words} words, target is 300 to 400")
     return Summary(text, sections, problems)
+
+
+def _sentence_count(body: str) -> int:
+    """Count sentences. A full stop before a lowercase word is an abbreviation."""
+    return len(re.split(r"""[.!?]["”')]*\s+(?=["“'(]*[A-Z0-9])""", body.strip())) if body.strip() else 0
 
 
 def _claims(body: str) -> list[str]:
