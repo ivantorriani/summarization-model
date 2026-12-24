@@ -14,29 +14,33 @@ URL = "https://router.huggingface.co/v1/chat/completions"
 class Hosted:
     """A `generate` function for `summarize`. Prices are dollars per million tokens."""
 
-    def __init__(self, model: str, price_in: float, price_out: float, limit: float, thinking: bool = False):
+    def __init__(self, model: str, price_in: float, price_out: float, limit: float):
         self.token = get_token()
         if not self.token:
             raise SystemExit("Not signed in to Hugging Face. Run: hf auth login")
         self.model, self.price_in, self.price_out = model, price_in, price_out
-        self.limit, self.thinking, self.spent = limit, thinking, 0.0
+        self.limit, self.spent = limit, 0.0
         self._lock = threading.Lock()
 
-    def __call__(self, prompt: str) -> str:
+    def __call__(self, prompt: str, temperature: float = 0.6) -> str:
         if self.spent >= self.limit:
             raise RuntimeError(f"Stopped at the ${self.limit:.2f} spending limit.")
         reply = self._post({
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.6,
-            "max_tokens": 8000 if self.thinking else 1500,
-            "chat_template_kwargs": {"enable_thinking": self.thinking},
+            "temperature": temperature,
+            "max_tokens": 4000,
+            "reasoning_effort": "none",  # Hidden reasoning often ran past the length limit.
         })
         used = reply["usage"]
         cost = (used["prompt_tokens"] * self.price_in + used["completion_tokens"] * self.price_out) / 1e6
         with self._lock:
             self.spent += cost
-        return reply["choices"][0]["message"]["content"] or ""
+        choice = reply["choices"][0]
+        text = (choice["message"]["content"] or "").strip()
+        if not text or choice["finish_reason"] == "length":
+            raise RuntimeError(f"The reply was empty or cut off ({choice['finish_reason']}).")
+        return text
 
     def _post(self, body: dict, tries: int = 4) -> dict:
         request = urllib.request.Request(URL, json.dumps(body).encode(), {
