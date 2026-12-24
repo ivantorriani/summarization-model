@@ -24,7 +24,14 @@ Methods sections, references, figures and tables are left out of the text sent t
 
 ```bash
 hf auth login
-python3 -m scripts.draft_training_examples --limit 10
+python3 -m scripts.draft_training_examples
+```
+
+The model then fact-checks each draft against its paper. That misses some mistakes, so at least 50 are also checked by hand:
+
+```bash
+python3 -m scripts.hand_check export   # puts 50 in review/ to edit
+python3 -m scripts.hand_check save     # saves the ones marked "Checked: yes"
 ```
 
 ## Test

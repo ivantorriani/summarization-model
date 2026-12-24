@@ -59,7 +59,7 @@ def main():
         }
 
     clean = written = 0
-    with ThreadPoolExecutor(10) as pool, OUT.open("a") as out:
+    with ThreadPoolExecutor(20) as pool, OUT.open("a") as out:
         for job in as_completed([pool.submit(draft, p) for p in papers]):
             try:
                 example = job.result()
