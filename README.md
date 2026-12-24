@@ -18,6 +18,15 @@ This summarizes a paper and checks the format: four sections, length, a label on
 
 Methods sections, references, figures and tables are left out of the text sent to the model.
 
+## Training examples
+
+`data/training_papers.json` lists 300 CC BY or CC0 eLife papers, none of them in the test, practice or style example sets. A larger open model drafts a summary of each. This needs a Hugging Face account with inference credit.
+
+```bash
+hf auth login
+python3 -m scripts.draft_training_examples --limit 10
+```
+
 ## Test
 
 ```bash

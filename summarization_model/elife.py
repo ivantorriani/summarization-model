@@ -36,6 +36,20 @@ def title(article: dict) -> str:
     return _plain(article["title"])
 
 
+def record(article: dict, subject: str) -> dict:
+    """What we keep about a paper, including who to credit and under which license."""
+    return {
+        "id": article["id"],
+        "title": title(article),
+        "subject": subject,
+        "authors": article["authorLine"],
+        "doi": article["doi"],
+        "published": article["published"][:10],
+        "license": article["copyright"]["license"],
+        "words": len(paper_text(article).split()),
+    }
+
+
 def digest_text(article: dict) -> str:
     return "\n\n".join(_blocks(article["digest"]["content"]))
 

@@ -147,3 +147,23 @@ def test_abbreviations_and_decimals_do_not_count_as_sentences():
 def test_wrong_number_of_bullets_is_reported():
     result = run(GOOD.replace("- Earlier work probably relied on young animals. [inferred]\n", ""))
     assert any("Context" in p and "2 bullets" in p for p in result.problems)
+
+
+def test_a_faulty_summary_is_retried_until_one_is_clean():
+    replies = iter(["# Goal\nToo short.", GOOD, "never reached"])
+    result = summarize(PAPER, generate=lambda prompt: next(replies), attempts=3)
+    assert result.problems == []
+    assert next(replies) == "never reached"
+
+
+def test_the_least_faulty_summary_is_kept_when_none_is_clean():
+    one_problem = GOOD.replace("[inferred]", "", 1)
+    replies = iter(["# Goal\nToo short.", one_problem, "nothing"])
+    result = summarize(PAPER, generate=lambda prompt: next(replies), attempts=3)
+    assert len(result.problems) == 1
+
+
+def test_style_examples_reach_the_model_before_the_paper():
+    seen = []
+    summarize(PAPER, generate=lambda prompt: seen.append(prompt) or GOOD, examples=["EDITED EXAMPLE"])
+    assert seen[0].index("EDITED EXAMPLE") < seen[0].index(PAPER)
