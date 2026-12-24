@@ -1,0 +1,119 @@
+"""Tests at the one agreed seam: paper text in, four-part summary out.
+
+The language model is the only thing replaced, because it is external and slow.
+"""
+
+from summarization_model.summarize import summarize
+
+PAPER = (
+    "Sleep loss harms memory. How sleep protects new memories in older mice "
+    "has not been studied. We recorded brain activity in 40 mice. Mice that "
+    "slept after training remembered the maze twice as well. These results "
+    "suggest that sleep could be a target for treating memory loss."
+)
+
+FILLER = " ".join(["The mice that slept did better on the maze."] * 32)
+
+GOOD = f"""# Goal
+The team wanted to learn how sleep protects new memories in older mice.
+
+# Context
+- Nobody had looked at this in older mice. [stated: "How sleep protects new memories in older mice has not been studied."]
+- Earlier work probably relied on young animals. [inferred]
+
+# Summary
+{FILLER}
+
+# Conclusion
+- Sleep might one day be used to treat memory loss. [stated: "sleep could be a target for treating memory loss"]
+- The paper gives no timeline for treatment. [not stated]
+"""
+
+
+def run(output, paper=PAPER):
+    return summarize(paper, generate=lambda prompt: output)
+
+
+def test_well_formed_summary_has_no_problems():
+    result = run(GOOD)
+    assert result.problems == []
+    assert result.sections["Goal"].startswith("The team wanted")
+
+
+def test_paper_text_reaches_the_model():
+    seen = []
+    summarize(PAPER, generate=lambda prompt: seen.append(prompt) or GOOD)
+    assert PAPER in seen[0]
+
+
+def test_missing_section_is_reported():
+    result = run(GOOD.replace("# Conclusion", "# Final thoughts"))
+    assert any("Conclusion" in p for p in result.problems)
+
+
+def test_sections_out_of_order_are_reported():
+    goal, rest = GOOD.split("# Context", 1)
+    result = run("# Context" + rest + "\n" + goal)
+    assert any("order" in p for p in result.problems)
+
+
+def test_unlabelled_claim_is_reported():
+    result = run(GOOD.replace(" [inferred]", ""))
+    assert any("no label" in p and "young animals" in p for p in result.problems)
+
+
+def test_claims_written_as_a_paragraph_are_reported():
+    result = run(GOOD.replace("- Earlier work", "Earlier work"))
+    assert any("bullet" in p for p in result.problems)
+
+
+def test_invented_quote_is_reported():
+    result = run(GOOD.replace("has not been studied.", "is a billion dollar gap."))
+    assert any("not in the paper" in p for p in result.problems)
+
+
+def test_quote_matches_despite_line_breaks_and_curly_punctuation():
+    paper = PAPER.replace("older mice has not", "older\nmice has not")
+    paper = paper.replace("Sleep loss harms", "The brain’s sleep loss harms")
+    output = GOOD.replace(
+        "How sleep protects new memories in older mice has not been studied.",
+        "The brain's sleep loss harms memory.",
+    )
+    assert run(output, paper).problems == []
+
+
+def test_stated_claim_without_a_quote_is_reported():
+    result = run(GOOD.replace('[stated: "sleep could be a target for treating memory loss"]', "[stated]"))
+    assert any("no label" in p for p in result.problems)
+
+
+def test_too_long_and_too_short_are_reported():
+    assert any("words" in p for p in run(GOOD.replace(FILLER, FILLER * 2)).problems)
+    assert any("words" in p for p in run(GOOD.replace(FILLER, "Short.")).problems)
+
+
+def test_supporting_quotes_do_not_count_towards_length():
+    long_paper = PAPER + " " + "word " * 300
+    output = GOOD.replace(
+        "sleep could be a target for treating memory loss", ("word " * 300).strip()
+    )
+    assert run(output, long_paper).problems == []
+
+
+def test_model_thinking_is_dropped():
+    result = run("<think>\n# Goal\nhmm\n</think>\n" + GOOD)
+    assert result.problems == []
+    assert "hmm" not in result.text
+
+
+def test_empty_paper_is_refused():
+    import pytest
+
+    with pytest.raises(ValueError):
+        run(GOOD, paper="  \n")
+
+
+def test_two_labels_on_one_claim_are_reported():
+    result = run(GOOD.replace("[inferred]", '[stated: "made up"] [inferred]'))
+    assert any("more than one label" in p for p in result.problems)
+    assert any("not in the paper" in p for p in result.problems)

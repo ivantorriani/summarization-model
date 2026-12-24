@@ -1,1 +1,25 @@
 # summarization-model
+
+Plain, high-level summaries of research papers for smart readers outside the field. In progress: no model has been trained or published yet. See [spec.txt](spec.txt) for the plan.
+
+## Use
+
+Needs Python 3.10+ and [Ollama](https://ollama.com) with a model installed.
+
+```bash
+python3 -m scripts.run_baseline gemma3:4b --set practice --limit 1
+```
+
+This summarizes a paper and checks the format: four sections, length, a label on each claim, and that every quote really is in the paper. It does not check whether the summary is true. That is judged by hand with [SCORING.md](SCORING.md).
+
+## Papers
+
+`data/test_papers.json` lists 20 held-out eLife papers and `data/practice_papers.json` lists 5 for adjusting prompts. All are CC BY, and authors and DOIs are recorded in the files. Never train on either set.
+
+Methods sections, references, figures and tables are left out of the text sent to the model.
+
+## Test
+
+```bash
+python3 -m pytest
+```

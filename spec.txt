@@ -1,0 +1,97 @@
+summarization-model: spec 1 (agreed 2026-12-23)
+
+Goal
+Make a Hugging Face model that summarizes things at a higher level and more
+simply. It should also:
+  - Automatically extract the goal and context at a high level: what is the
+    market gap, why is this problem being solved, and so on.
+  - End with a conclusion and analysis: why is this important, what does it
+    solve.
+
+Mainly for research papers, because blogs are already pretty surface level.
+Truly high-level summaries, with no AI slop.
+
+This is a learning project: learn how to fine-tune and publish a model on
+Hugging Face, and accept that there will be some barriers.
+
+Scope
+Start with biomedical papers as a case study. Add other fields later.
+Reader: a smart person outside the field.
+Out of scope: web scraping or searching for context the paper does not contain.
+The model works from the paper it is given.
+
+
+Inputs and outputs
+Input (version one): the pasted text of a paper. PDF upload comes later.
+
+Output, about 300 to 400 words, four fixed sections:
+  1. Goal: what the work is trying to do.
+  2. Context: the problem, the market gap, why it is being solved.
+  3. Summary: the main points, plainly.
+  4. Conclusion and analysis: why it matters and what it solves.
+
+Mark each claim in Context and Conclusion as "stated" (with a supporting
+quote), "inferred" or "not stated".
+
+
+Model
+Base: Qwen3.5-4B (open, Apache 2.0), LoRA fine-tuned. Frontier models such as
+Claude cannot be fine-tuned and published, so they are used only to compare.
+Fine-tune even if prompting alone already works well.
+Move to Qwen3.5-9B if 4B falls short.
+Train on free Google Colab GPUs. Spend no more than $20 in total.
+
+
+Data
+  - I edit about 10 example summaries until they read the way I want. They are
+    the style standard.
+  - Draft about 300 training examples with an open-licensed teacher model (for
+    example Qwen3.8-27B, hosted), not Claude, ChatGPT or Gemini, whose terms
+    restrict training. Hand-check at least 50.
+  - eLife's expert-written plain digests are a useful biomedical source.
+  - Use only CC BY or CC0 papers and record each license. arXiv's default
+    license does not allow redistribution.
+  - Set aside 20 test papers before training. Never train on them.
+
+
+Steps
+  1. Write the output template and scoring sheet. Pick the 20 test papers.
+  2. Write and edit the 10 style examples.
+  3. Prompt Qwen3.5-9B and 4B as baselines and record failures.
+  4. Draft and hand-check the training examples.
+  5. Run a 10-example training test for memory errors, then train the 4B.
+  6. Score blind. Improve until the bar is met.
+  7. Publish privately, write the model card, test in a clean setup, then make
+     it public.
+
+
+How we'll know it works
+20 held-out papers, compared blind against a frontier model (Claude), judged by
+me. It is "really close" when my model is as good as or better on at least 16
+of the 20, with no extra made-up claims. It does not have to be the best.
+Check each claim against the paper for accuracy, omissions, simplicity and
+correct market gap.
+
+
+Version one is done when
+The model, its model card and the training dataset are public on Hugging Face,
+with a simple demo page. Drop the demo before delaying the release for it.
+
+
+Risks
+  - Research found no evidence that a small fine-tune reliably matches frontier
+    models on long papers, so the bar may be hard to reach.
+  - Full papers may not fit in a free GPU during training. If so, drop
+    references and trim sections.
+  - 9B needs about 24 GB of GPU memory, likely a paid GPU.
+
+
+Sources
+  https://huggingface.co/Qwen/Qwen3.5-4B
+  https://unsloth.ai/docs/models/qwen3.5/fine-tune
+  https://arxiv.org/html/2210.09932
+  https://info.arxiv.org/help/license/reuse.html
+  https://www.anthropic.com/legal/consumer-terms
+  https://openai.com/policies/row-terms-of-use/
+  https://arxiv.org/abs/2404.01261
+  https://huggingface.co/docs/hub/model-release-checklist
