@@ -44,10 +44,14 @@ quote), "inferred" or "not stated".
 
 
 Model
-Base: Qwen3.5-4B (open, Apache 2.0), LoRA fine-tuned. Frontier models such as
-Claude cannot be fine-tuned and published, so they are used only to compare.
+Base: Qwen3-4B-Instruct-2507 (open, Apache 2.0), LoRA fine-tuned. Frontier models
+such as Claude cannot be fine-tuned and published, so they are used only to compare.
 Fine-tune even if prompting alone already works well.
-Move to Qwen3.5-9B if 4B falls short.
+Move to a 9B model if 4B falls short.
+Qwen3.5-4B was tried first and dropped: its attention heads are 256 wide, and a
+T4 can only accelerate heads up to 128, so it built the whole attention matrix
+instead. A 12,000-token paper then needed more memory than the card has. Qwen3's
+heads are 128 wide, so the fast path works and memory stays flat with length.
 Train on free Google Colab GPUs. Spend no more than $20 in total.
 
 
