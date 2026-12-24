@@ -36,7 +36,7 @@ python3 -m scripts.hand_check save     # saves the ones marked "Checked: yes"
 
 ## Train
 
-`colab/train.ipynb` fine-tunes Qwen3.5-4B on Google Colab's free GPU. Write its data file, then open the notebook at [colab.research.google.com](https://colab.research.google.com) and follow the steps at the top:
+`colab/train.ipynb` fine-tunes Qwen3.5-4B on Google Colab's free GPU. Write its data file, then upload both files at [colab.research.google.com](https://colab.research.google.com) and follow the steps at the top of the notebook. The data file goes in the Files pane, not through the in-cell prompt, which a browser agent cannot reach:
 
 ```bash
 python3 -m scripts.prepare_training_data

@@ -1,4 +1,4 @@
-"""Write colab/training_data.jsonl, the one data file the Colab notebook needs.
+"""Write colab/training_data.jsonl.gz, the one data file the Colab notebook needs.
 
     python3 -m scripts.prepare_training_data
 
@@ -6,6 +6,7 @@ Run it again after saving hand-checked examples. The practice and test papers
 are included without summaries, so the trained model can be tried on them.
 """
 
+import gzip
 import json
 import random
 from collections import Counter
@@ -15,7 +16,7 @@ from pathlib import Path
 from summarization_model.elife import fetch, paper_text
 from summarization_model.summarize import build_prompt
 
-OUT, VALIDATION_SHARE = Path("colab/training_data.jsonl"), 0.05
+OUT, VALIDATION_SHARE = Path("colab/training_data.jsonl.gz"), 0.05
 
 
 def build(examples: list[dict], practice: list[dict], test: list[dict], text_of: Callable[[str], str]) -> list[dict]:
@@ -33,7 +34,8 @@ def main():
     examples = [json.loads(line) for line in Path("data/training_examples.jsonl").read_text().splitlines()]
     practice, test = (json.loads(Path(f"data/{n}_papers.json").read_text()) for n in ("practice", "test"))
     rows = build(examples, practice, test, lambda id: paper_text(fetch(f"articles/{id}")))
-    OUT.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    with gzip.open(OUT, "wt", encoding="utf-8") as out:
+        out.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
     checked = sum(e["checked_by_hand"] for e in examples)
     print(f"Wrote {OUT}: {dict(Counter(r['split'] for r in rows))}, {checked} checked by hand")
 
