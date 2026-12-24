@@ -3,7 +3,7 @@
 The language model is the only thing replaced, because it is external and slow.
 """
 
-from summarization_model.summarize import summarize
+from summarization_model.summarize import build_prompt, summarize
 
 PAPER = (
     "Sleep loss harms memory. How sleep protects new memories in older mice "
@@ -117,3 +117,16 @@ def test_two_labels_on_one_claim_are_reported():
     result = run(GOOD.replace("[inferred]", '[stated: "made up"] [inferred]'))
     assert any("more than one label" in p for p in result.problems)
     assert any("not in the paper" in p for p in result.problems)
+
+
+def test_instructions_copied_from_the_prompt_are_reported():
+    for line in build_prompt("").splitlines():
+        if line.startswith("- "):
+            copied = line.split(" [")[0].removeprefix("- ")
+            result = run(GOOD.replace("Earlier work probably relied on young animals.", copied))
+            assert any("copied from the prompt" in p for p in result.problems), copied
+
+
+def test_malformed_label_is_reported():
+    result = run(GOOD.replace("[inferred]", '[inferred: "a hunch"] [not stated]'))
+    assert any("malformed label" in p for p in result.problems)

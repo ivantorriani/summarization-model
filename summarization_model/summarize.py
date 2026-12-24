@@ -13,26 +13,28 @@ MIN_WORDS, MAX_WORDS = 270, 440
 PROMPT = """\
 Summarize the research paper below for a smart reader who works outside the field.
 
-Write 300 to 400 words in exactly this format:
+Write 300 to 400 words in total, under these four headings, in this order.
 
 # Goal
-One or two sentences: what the authors set out to do.
+One or two sentences on what the authors set out to do.
 
 # Context
-- What problem exists, and why anyone cares. [label]
-- What was missing or unknown before this work (the gap). [label]
+Two or three bullets. Cover the problem and why anyone cares, then the gap: what was missing or unknown before this work.
 
 # Summary
-One or two short paragraphs: what they did and what they found.
+Two paragraphs, about 180 words together. Cover what they did, then what they found.
 
 # Conclusion
-- What this solves or changes. [label]
-- Why it matters, and the main limit on it. [label]
+Two or three bullets. Cover what this work solves or changes, why that matters, and its main limit.
 
-Every bullet in Context and Conclusion ends with exactly one label:
-[stated: "exact words copied from the paper"] when the paper says it.
+Each bullet in Context and Conclusion is a full sentence in your own words, followed by exactly one label:
+[stated: "words copied exactly from the paper"] when the paper says it.
 [inferred] when you worked it out yourself.
 [not stated] when the paper does not say. Never invent a gap.
+
+Here is how bullets look, from a different paper about bridges:
+- Engineers could not tell which old bridges were about to fail, so repairs were often guesswork. [stated: "current inspection methods miss most internal cracks"]
+- Cities with small repair budgets would probably gain the most. [inferred]
 
 How to write:
 - Stay high level. Give the idea, not the procedure. Use a number only if it is the point.
@@ -106,6 +108,11 @@ def _claim_problems(section: str, claim: str, paper: str) -> list[str]:
     problems = []
     if not re.match(r"[-*]\s", claim):
         problems.append(f"{section}: not written as a bullet: {claim[:80]}")
+    unlabelled = _LABEL.sub("", claim)
+    if re.search(r"\[(stated|inferred|not stated)\b", unlabelled, re.IGNORECASE):
+        problems.append(f"{section}: malformed label: {claim[:80]}")
+    if _normalize(unlabelled.lstrip("-* ")) in _normalize(PROMPT):
+        problems.append(f"{section}: copied from the prompt: {claim[:80]}")
     labels = list(_LABEL.finditer(claim))
     if not labels:
         problems.append(f"{section}: no label on claim: {claim[:80]}")

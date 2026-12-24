@@ -12,8 +12,11 @@ def generator(model: str, context: int = 32768, url: str = "http://localhost:114
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
-            "options": {"num_ctx": context, "temperature": 0.3, "seed": 0},
+            # Some models default to a high presence penalty, which discourages exact quotes.
+            "options": {"num_ctx": context, "temperature": 0.3, "presence_penalty": 0, "seed": 0},
         }
+        if "qwen3" in model:
+            body["think"] = False  # Thinking takes minutes per paper on a laptop.
         request = urllib.request.Request(
             f"{url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"}
         )
