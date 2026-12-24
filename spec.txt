@@ -36,6 +36,9 @@ Explain every buzzword a smart outsider would not know (for example
 "polygynous"), or use plain words instead. The reader should never have to look
 anything up.
 
+Style: plain and friendly, as in the edited examples. The Hemingway version was
+tried and not chosen.
+
 Mark each claim in Context and Conclusion as "stated" (with a supporting
 quote), "inferred" or "not stated".
 
