@@ -34,6 +34,16 @@ python3 -m scripts.hand_check export   # puts 50 in review/ to edit
 python3 -m scripts.hand_check save     # saves the ones marked "Checked: yes"
 ```
 
+## Train
+
+`colab/train.ipynb` fine-tunes Qwen3.5-4B on Google Colab's free GPU. Write its data file, then open the notebook at [colab.research.google.com](https://colab.research.google.com) and follow the steps at the top:
+
+```bash
+python3 -m scripts.prepare_training_data
+```
+
+Run it with `TEST_RUN = True` first. The practice and test papers are in the data file without summaries. The notebook never trains on them, only writes summaries of them afterwards.
+
 ## Test
 
 ```bash
